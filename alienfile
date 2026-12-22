@@ -21,6 +21,18 @@ my @lib_dirs = (
   '/usr/local/cuda/targets/sbsa-linux/lib',
 );
 
+if ($^O eq 'MSWin32') {
+  my @win_roots = grep { defined && length && -d $_ } (
+    $ENV{LITERT_ROOT},
+    'C:/opt/litert',
+    'C:/msys64/ucrt64',
+  );
+  for my $r (@win_roots) {
+    unshift @inc_dirs, File::Spec->catdir($r, 'include') if -d File::Spec->catdir($r, 'include');
+    unshift @lib_dirs, File::Spec->catdir($r, 'lib')     if -d File::Spec->catdir($r, 'lib');
+  }
+}
+
 if (system('pkg-config', '--exists', 'tensorflow-lite') == 0) {
   plugin 'PkgConfig' => 'tensorflow-lite';
 }
