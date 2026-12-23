@@ -103,6 +103,22 @@ share {
       '-S', '%{.install.extract}/tensorflow/lite',
       '-B', '_build',
     ],
+    sub {
+      # TensorFlow 2.18.0 bundles abseil-cpp lts_20230802 whose cctz
+      # time_zone_lookup.cc uses WinRT APIs (WindowsCreateStringReference)
+      # missing from MinGW/Strawberry Perl headers.
+      return unless $^O eq 'MSWin32';
+      my $tz = File::Spec->catfile('_build', 'abseil-cpp', 'absl', 'time', 'internal', 'cctz', 'src', 'time_zone_lookup.cc');
+      return unless -f $tz;
+      open my $in, '<', $tz or die "open $tz: $!";
+      local $/;
+      my $src = <$in>;
+      close $in;
+      $src =~ s/\bdefined\(_WIN32\)/(defined(_WIN32) && !defined(__MINGW32__))/g;
+      open my $out, '>', $tz or die "open $tz for write: $!";
+      print $out $src;
+      close $out;
+    },
     [ '%{cmake}', '--build', '_build', '--target', 'tensorflow-lite', '--parallel', $jobs ],
     sub {
       my ($build) = @_;
