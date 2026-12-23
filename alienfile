@@ -87,6 +87,7 @@ share {
   my $enable_gpu = ($^O eq 'linux' && -f '/usr/include/vulkan/vulkan.h' && -f '/usr/include/CL/cl.h')
     ? 'ON' : 'OFF';
 
+  my $jobs = $ENV{ALIEN_BUILD_JOBS} || ($ENV{AUTOMATED_TESTING} ? 1 : 2);
   build [
     [
       '%{cmake}',
@@ -102,7 +103,7 @@ share {
       '-S', '%{.install.extract}/tensorflow/lite',
       '-B', '_build',
     ],
-    [ '%{cmake}', '--build', '_build', '--target', 'tensorflow-lite', '--parallel' ],
+    [ '%{cmake}', '--build', '_build', '--target', 'tensorflow-lite', '--parallel', $jobs ],
     sub {
       my ($build) = @_;
       require File::Path;
