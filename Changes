@@ -1,6 +1,8 @@
 Revision history for Alien-LiteRT
 
 {{$NEXT}}
+
+0.015  2026-12-24
     - Fix MinGW/Strawberry Perl abseil-cpp time_zone_lookup.cc build in share {}
     - fix(alienfile): cap CMake --parallel jobs to avoid OOM on smokers (#5)
     - ci(windows): run windows-ci in cjacgoog/pdl-ml-ci-windows:5.42-pdl-base
