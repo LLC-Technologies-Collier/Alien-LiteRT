@@ -130,6 +130,18 @@ share {
         print $out $src;
         close $out;
       }
+      my $gf = File::Spec->catfile('_build', '_deps', 'gemmlowp-build', 'CMakeFiles', 'eight_bit_int_gemm.dir', 'flags.make');
+      if (-f $gf) {
+        open my $in, '<', $gf or die "open $gf: $!";
+        local $/;
+        my $src = <$in>;
+        close $in;
+        # gemmlowp CMakeLists checks WIN32 (not MSVC) and emits MSVC /flag args that MinGW GCC treats as filenames.
+        $src =~ s{(?<!\S)/[A-Za-z][A-Za-z0-9_:+-]*}{}g;
+        open my $out, '>', $gf or die "open $gf for write: $!";
+        print $out $src;
+        close $out;
+      }
     },
     [ '%{cmake}', '--build', '_build', '--target', 'tensorflow-lite', '--parallel', $jobs ],
     sub {
