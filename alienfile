@@ -109,15 +109,27 @@ share {
       # missing from MinGW/Strawberry Perl headers.
       return unless $^O eq 'MSWin32';
       my $tz = File::Spec->catfile('_build', 'abseil-cpp', 'absl', 'time', 'internal', 'cctz', 'src', 'time_zone_lookup.cc');
-      return unless -f $tz;
-      open my $in, '<', $tz or die "open $tz: $!";
-      local $/;
-      my $src = <$in>;
-      close $in;
-      $src =~ s/\bdefined\(_WIN32\)/(defined(_WIN32) && !defined(__MINGW32__))/g;
-      open my $out, '>', $tz or die "open $tz for write: $!";
-      print $out $src;
-      close $out;
+      if (-f $tz) {
+        open my $in, '<', $tz or die "open $tz: $!";
+        local $/;
+        my $src = <$in>;
+        close $in;
+        $src =~ s/\bdefined\(_WIN32\)/(defined(_WIN32) && !defined(__MINGW32__))/g;
+        open my $out, '>', $tz or die "open $tz for write: $!";
+        print $out $src;
+        close $out;
+      }
+      my $ci = File::Spec->catfile('_build', 'cpuinfo', 'src', 'x86', 'windows', 'init.c');
+      if (-f $ci) {
+        open my $in, '<', $ci or die "open $ci: $!";
+        local $/;
+        my $src = <$in>;
+        close $in;
+        $src = "#ifndef max\n#define max(a,b) (((a)>(b))?(a):(b))\n#endif\n" . $src;
+        open my $out, '>', $ci or die "open $ci for write: $!";
+        print $out $src;
+        close $out;
+      }
     },
     [ '%{cmake}', '--build', '_build', '--target', 'tensorflow-lite', '--parallel', $jobs ],
     sub {
