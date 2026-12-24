@@ -163,34 +163,35 @@ share {
       my $inc_dir = File::Spec->catdir($dest, 'include');
       File::Path::make_path($lib_dir, $inc_dir);
       my $copied_libs = 0;
-      File::Find::find(sub {
+      File::Find::find({ no_chdir => 1, wanted => sub {
         return unless -f $_ && /\.(?:so(?:\.\d+)*|dylib|dll|lib|a)\z/;
-        File::Copy::copy($File::Find::name, File::Spec->catfile($lib_dir, $_))
-          or die "copy($File::Find::name -> $lib_dir/$_): $!";
+        my $base = (File::Spec->splitpath($_))[2];
+        File::Copy::copy($_, File::Spec->catfile($lib_dir, $base))
+          or die "copy($_ -> $lib_dir/$base): $!";
         $copied_libs++;
-      }, '_build');
+      } }, '_build');
       die "No LiteRT libraries found in _build to install into $lib_dir\n" unless $copied_libs;
       my $extract = $build->install_prop->{extract};
       for my $sub (qw(tensorflow/lite tensorflow/compiler/mlir/lite)) {
         my $src_root = File::Spec->catdir($extract, $sub);
         next unless -d $src_root;
-        File::Find::find(sub {
+        File::Find::find({ no_chdir => 1, wanted => sub {
           return unless -f $_ && /\.h\z/;
-          my $rel = File::Spec->abs2rel($File::Find::name, $extract);
+          my $rel = File::Spec->abs2rel($_, $extract);
           my $dst = File::Spec->catfile($inc_dir, $rel);
           File::Path::make_path((File::Spec->splitpath($dst))[1]);
-          File::Copy::copy($File::Find::name, $dst);
-        }, $src_root);
+          File::Copy::copy($_, $dst);
+        } }, $src_root);
       }
       my $fb_inc = File::Spec->catdir('_build', 'flatbuffers', 'include', 'flatbuffers');
       if (-d $fb_inc) {
-        File::Find::find(sub {
+        File::Find::find({ no_chdir => 1, wanted => sub {
           return unless -f $_ && /\.h\z/;
-          my $rel = File::Spec->abs2rel($File::Find::name, File::Spec->catdir('_build', 'flatbuffers', 'include'));
+          my $rel = File::Spec->abs2rel($_, File::Spec->catdir('_build', 'flatbuffers', 'include'));
           my $dst = File::Spec->catfile($inc_dir, $rel);
           File::Path::make_path((File::Spec->splitpath($dst))[1]);
-          File::Copy::copy($File::Find::name, $dst);
-        }, $fb_inc);
+          File::Copy::copy($_, $dst);
+        } }, $fb_inc);
       }
     },
   ];
