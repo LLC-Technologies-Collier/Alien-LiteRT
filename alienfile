@@ -88,6 +88,9 @@ share {
     ? 'ON' : 'OFF';
 
   my $jobs = $ENV{ALIEN_BUILD_JOBS} || ($ENV{AUTOMATED_TESTING} ? 1 : 2);
+  # MinGW/Strawberry Perl abseil-cpp fails to link libabsl_synchronization.dll
+  # (Win32Waiter DLL-export bug) under -DBUILD_SHARED_LIBS=ON; build static on MSWin32.
+  my $shared_libs = ($^O eq 'MSWin32') ? 'OFF' : 'ON';
   build [
     [
       '%{cmake}',
@@ -99,7 +102,7 @@ share {
       "-DTFLITE_ENABLE_GPU=$enable_gpu",
       '-DTFLITE_ENABLE_XNNPACK=OFF',
       '-DTFLITE_ENABLE_RUY=OFF',
-      '-DBUILD_SHARED_LIBS=ON',
+      "-DBUILD_SHARED_LIBS=$shared_libs",
       '-S', '%{.install.extract}/tensorflow/lite',
       '-B', '_build',
     ],
